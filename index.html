@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Council Building Project | Operational Analysis</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #0f766e;
+            --success: #059669;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --neutral-50: #f9fafb;
+            --neutral-100: #f3f4f6;
+            --neutral-200: #e5e7eb;
+            --neutral-600: #4b5563;
+            --neutral-900: #111827;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--neutral-50) 0%, #e0f2fe 100%);
+            color: var(--neutral-900);
+            padding: 2rem 1rem;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 2rem; }
+        h1 { font-size: 2rem; color: var(--primary); margin-bottom: 0.5rem; }
+        .subtitle { color: var(--neutral-600); font-size: 0.95rem; }
+        
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            background: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .tab-btn {
+            padding: 0.6rem 1rem;
+            border: 2px solid var(--neutral-200);
+            background: white;
+            cursor: pointer;
+            border-radius: 0.4rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+        .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+        
+        .content { display: none; }
+        .content.active { display: block; }
+        
+        .section-title {
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .option {
+            background: white;
+            border: 2px solid var(--neutral-200);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .option:hover { 
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .option.active {
+            background: linear-gradient(135deg, rgba(15,118,110,0.05), rgba(20,184,166,0.05));
+            border-color: var(--primary);
+        }
+        .option-title { font-weight: 700; margin-bottom: 0.3rem; font-size: 0.95rem; }
+        .option-desc { font-size: 0.85rem; color: var(--neutral-600); margin-bottom: 0.5rem; }
+        .option-highlight { font-size: 0.9rem; color: var(--primary); font-weight: 600; }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            border: 1px solid var(--neutral-200);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .metric-card h4 { 
+            font-size: 0.7rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            color: var(--neutral-600); 
+            margin-bottom: 0.5rem; 
+        }
+        .metric-card .value { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+        .metric-card .value.positive { color: var(--success); }
+        .metric-card .value.negative { color: var(--danger); }
+        .metric-card .note { font-size: 0.75rem; color: var(--neutral-600); margin-top: 0.3rem; }
+        
+        .comparison {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--neutral-200);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .comparison h3 { color: var(--primary); margin-bottom: 1rem; font-size: 1rem; }
+        
+        .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--neutral-200);
+        }
+        .row:last-child { border-bottom: none; }
+        .row-label { font-weight: 600; color: var(--neutral-700); }
+        .row-value { font-weight: 700; color: var(--primary); }
+        .row-value.positive { color: var(--success); }
+        .row-value.negative { color: var(--danger); }
+        
+        .info-box {
+            background: linear-gradient(135deg, rgba(15,118,110,0.08), rgba(20,184,166,0.04));
+            border-left: 4px solid var(--primary);
+            padding: 1.25rem;
+            border-radius: 0.4rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .info-box h4 { color: var(--primary); margin-bottom: 0.75rem; font-weight: 700; }
+        .info-box p { font-size: 0.9rem; color: var(--neutral-700); line-height: 1.6; }
+        
+        .pros-cons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .pros, .cons {
+            padding: 1.25rem;
+            border-radius: 0.4rem;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .pros {
+            background: linear-gradient(135deg, #dcfce7 0%, white 100%);
+            border-left: 3px solid var(--success);
+        }
+        .cons {
+            background: linear-gradient(135deg, #fee2e2 0%, white 100%);
+            border-left: 3px solid var(--danger);
+        }
+        .pros h4 { color: var(--success); margin-bottom: 0.75rem; font-weight: 700; }
+        .cons h4 { color: var(--danger); margin-bottom: 0.75rem; font-weight: 700; }
+        .pros ul, .cons ul { list-style: none; }
+        .pros li { padding-left: 1.2rem; position: relative; margin-bottom: 0.4rem; }
+        .cons li { padding-left: 1.2rem; position: relative; margin-bottom: 0.4rem; }
+        .pros li:before { content: "✓"; position: absolute; left: 0; color: var(--success); font-weight: bold; }
+        .cons li:before { content: "✗"; position: absolute; left: 0; color: var(--danger); font-weight: bold; }
+        
+        .bar-chart {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .bar-chart h4 { margin-bottom: 1rem; color: var(--primary); }
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .chart-label { width: 120px; font-size: 0.85rem; font-weight: 600; }
+        .chart-track { flex: 1; height: 30px; background: var(--neutral-200); border-radius: 0.25rem; margin: 0 0.75rem; position: relative; }
+        .chart-fill { height: 100%; border-radius: 0.25rem; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.75rem; }
+        .chart-value { width: 60px; text-align: right; font-weight: 700; font-size: 0.9rem; }
+        
+        @media (max-width: 768px) {
+            .pros-cons { grid-template-columns: 1fr; }
+            h1 { font-size: 1.5rem; }
+            .options { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏢 Complete Operational Analysis</h1>
+            <p class="subtitle">Compare strategic options for each operational decision</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('staffing')">1. Staffing Model</button>
+            <button class="tab-btn" onclick="showTab('remodelling')">2. Remodelling Scope</button>
+            <button class="tab-btn" onclick="showTab('tenant')">3. Tenant Mix</button>
+            <button class="tab-btn" onclick="showTab('opportunity')">4. Opportunity Cost</button>
+        </div>
+
+        <!-- SECTION 1: STAFFING -->
+        <div id="staffing" class="content active">
+            <div class="section-title">1️⃣ Staffing Model: 120 calls/day, peak 8–9am = 40 calls/hour</div>
+            <div class="options" id="staffing-options"></div>
+            <div class="metrics" id="staffing-metrics"></div>
+            <div class="comparison" id="staffing-comparison"></div>
+            <div class="bar-chart" id="staffing-chart"></div>
+            <div id="staffing-analysis"></div>
+        </div>
+
+        <!-- SECTION 2: REMODELLING -->
+        <div id="remodelling" class="content">
+            <div class="section-title">2️⃣ Remodelling Scope: Budget £20k vs. operational reality</div>
+            <div class="options" id="remodelling-options"></div>
+            <div class="metrics" id="remodelling-metrics"></div>
+            <div class="comparison" id="remodelling-comparison"></div>
+            <div class="bar-chart" id="remodelling-chart"></div>
+            <div id="remodelling-analysis"></div>
+        </div>
+
+        <!-- SECTION 3: TENANT MIX -->
+        <div id="tenant" class="content">
+            <div class="section-title">3️⃣ Tenant Mix: Price point vs. market demand</div>
+            <div class="options" id="tenant-options"></div>
+            <div class="metrics" id="tenant-metrics"></div>
+            <div class="comparison" id="tenant-comparison"></div>
+            <div class="bar-chart" id="tenant-chart"></div>
+            <div id="tenant-analysis"></div>
+        </div>
+
+        <!-- SECTION 4: OPPORTUNITY COST -->
+        <div id="opportunity" class="content">
+            <div class="section-title">4️⃣ Opportunity Cost: Are alternatives funded & actionable?</div>
+            <div class="options" id="opportunity-options"></div>
+            <div class="metrics" id="opportunity-metrics"></div>
+            <div class="comparison" id="opportunity-comparison"></div>
+            <div class="bar-chart" id="opportunity-chart"></div>
+            <div id="opportunity-analysis"></div>
+        </div>
+    </div>
+
+    <script>
+        // DATA DEFINITIONS
+        const staffingData = {
+            hiring: {
+                name: 'Pure Hiring',
+                desc: 'Full-time receptionist',
+                highlight: '£3.75k/year',
+                cost: 3.75, satisfaction: 62, benefit: 114,
+                pros: ['Familiar model', 'Human always available', 'Low upfront cost'],
+                cons: ['Cannot handle peak load', 'Satisfaction stays 62%', 'High churn risk'],
+                analysis: 'Hiring a full-time receptionist fails operationally. Peak load (8–9am) = 40 calls/hour; 1 person cannot handle this. Satisfaction stays at 62% (below 80% target). Unmet needs drive churn. Project benefit: £114k (vs. £144k base).'
+            },
+            hybrid: {
+                name: 'Hybrid Approach ✅',
+                desc: 'Automation + part-time',
+                highlight: '£3.5k/year (saves £250)',
+                cost: 3.5, satisfaction: 85, benefit: 152,
+                pros: ['Saves £250/year', 'Achieves 85% satisfaction', 'Handles peak load', 'Enables rent premium £2k/yr'],
+                cons: ['Upfront £2k investment', 'Tech setup required', 'System risk if down'],
+                analysis: 'Deploy digital booking + mobile access to eliminate 60% of calls. Part-time contractor handles remaining 20%. Achieves 85% satisfaction and enables £2k rent premium. Project benefit: £152k (+£8k vs. base). Strongly recommended.'
+            },
+            automation: {
+                name: 'Full Automation',
+                desc: 'Self-service + AI',
+                highlight: '£1k/year',
+                cost: 1.0, satisfaction: 78, benefit: 90,
+                pros: ['Lowest cost', 'Handles peak load', 'High automation', '24/7 availability'],
+                cons: ['No human backup', 'Satisfaction only 78%', 'System failure = zero support'],
+                analysis: 'Full automation lowest cost but highest risk. No human backup—system downtime = zero support. Satisfaction only 78% (below target). Occupancy drops from 70% to 55%, losing £50k revenue. Project benefit: £90.5k. Not recommended for initial launch.'
+            }
+        };
+
+        const remodellingData = {
+            minimal: {
+                name: 'Minimal (£20k)',
+                desc: 'Original budget',
+                highlight: 'Separate entrance',
+                cost: 20, satisfaction: 62, benefit: 115,
+                pros: ['Lowest cost', 'Meets basic needs', 'Separate entrance works'],
+                cons: ['Missing HVAC £8k', 'No electrical upgrades £4k', 'No acoustics £2k', 'Satisfaction 62%'],
+                analysis: 'Site survey revealed critical gaps. HVAC ductwork, electrical, acoustic panels needed. Proceeding with £20k courts dissatisfaction. Occupancy drops to 65%, losing £15k revenue. Benefit: £115k (vs. £144k base).'
+            },
+            comprehensive: {
+                name: 'Comprehensive ✅',
+                desc: 'All systems included',
+                highlight: '£31k (recommended)',
+                cost: 31, satisfaction: 85, benefit: 153,
+                pros: ['Meets all operational needs', 'Achieves 85% satisfaction', 'Enables £2k rent premium', 'Occupancy reaches 75%'],
+                cons: ['Higher upfront +£11k', 'Longer timeline', 'More trade coordination'],
+                analysis: 'Includes HVAC £8k + electrical £4k + acoustics £2k + paint £2k = £31k. Enables rent premium £2k/year. Over 10 years: +£20k revenue - £11k cost = £9k net gain. Benefit: £153k. Strongly recommended—pay more upfront, make it back through premium positioning.'
+            },
+            phased: {
+                name: 'Phased (£20k+£12k)',
+                desc: 'Phase 1 now, Phase 2 later',
+                highlight: 'Spreads costs',
+                cost: 32, satisfaction: 72, benefit: 130,
+                pros: ['Spreads costs over time', 'Allows market testing', 'Lower year 1 capex'],
+                cons: ['Year 1 satisfaction 72%', 'Mid-project disruption', 'Churn risk', 'Total cost £32k (more!)'],
+                analysis: 'Phasing appears cheaper but delays improvements. Year 1 operates with gaps, causing churn. Total cost £32k (not cheaper than comprehensive). Net benefit: £130k (less than comprehensive). Not recommended.'
+            }
+        };
+
+        const tenantData = {
+            budget: {
+                name: 'Budget (£5/desk)',
+                desc: 'Low price, high volume',
+                highlight: '9/12 interested',
+                metric1: 15.3, metric1name: 'Revenue', satisfaction: 68, benefit: 105,
+                pros: ['9/12 interested', '85% occupancy achievable', 'Attracts startups & nonprofits', 'Stable tenants'],
+                cons: ['High support needs', 'Satisfaction 68%', 'Churn risk', 'Receptionist +£1.25k/yr'],
+                analysis: 'Market survey: 9/12 interested at £5/desk. But budget tenants need more support (receptionist £5k vs. £3.75k base). Annual revenue: £15.3k. Project benefit: £105k. Not optimal choice.'
+            },
+            midmarket: {
+                name: 'Mid-Market ✅',
+                desc: 'Balance of price & demand',
+                highlight: '£8/desk',
+                metric1: 20.2, metric1name: 'Revenue', satisfaction: 80, benefit: 152,
+                pros: ['8/12 interested', 'Achieves 80% target', '£20.2k annual revenue', 'Moderate support needs', 'Realistic & sustainable'],
+                cons: ['Lower occupancy than budget', 'Must market effectively', 'Requires minimum amenities'],
+                analysis: 'Market sweet spot: 8/12 interested at £8/desk. 70% occupancy achievable. Achieves 80% satisfaction target. Annual revenue £20.2k. Project benefit: £152k. Strongly recommended—realistic targets and sustainable revenue model.'
+            },
+            premium: {
+                name: 'Premium (£12/desk)',
+                desc: 'High price, low volume',
+                highlight: 'Only 3/12 interested',
+                metric1: 12.96, metric1name: 'Revenue', satisfaction: 85, benefit: 45,
+                pros: ['High rent/desk', 'Premium brand positioning', 'Attracts professionals'],
+                cons: ['Only 3/12 interested', 'Location too remote for premium', 'Missing amenities', '30% occupancy only'],
+                analysis: 'Premium fails: Only 3/12 interested. Location remote for premium segment. Missing cafe/parking. 30% occupancy. Annual revenue: £12.96k. Project benefit: £45k (worst option). Not recommended—market demand insufficient.'
+            }
+        };
+
+        const opportunityData = {
+            coworking: {
+                name: 'Co-Working ✅',
+                desc: 'Revenue-generating project',
+                highlight: '£144k benefit',
+                metric1: 144, metric1name: 'Net Benefit', metric2: 'Ready now', satisfaction: 80, benefit: 144,
+                pros: ['Revenue £20k/year', 'Market validated', 'Low governance burden', 'Immediate ROI', 'Supports economic development'],
+                cons: ['Requires operational excellence', 'Tenant management overhead', 'Market risk if demand drops'],
+                analysis: 'Revenue-generating model with £144k net benefit. Market demand validated. Low governance burden. Ready to proceed immediately. This is the best option.'
+            },
+            housing: {
+                name: 'Affordable Housing',
+                desc: 'Strategic but unfunded',
+                highlight: '£150k gap unfilled',
+                metric1: -600, metric1name: 'Net Benefit', metric2: 'No approval', satisfaction: 0, benefit: -600,
+                pros: ['Strategic council priority', 'Social value (20 units)', 'Potential grant funding (60%)'],
+                cons: ['£150k funding gap unfilled', 'No board mandate', '5–7 year timeline (uncertain)', 'Subsidy £80k/year required'],
+                analysis: 'Housing is aspirational, not funded. £150k gap unfilled. No board approval. 5–7 year timeline. Annual operating cost £80k (council budget). Total subsidy £800k over 10 years. Not an actionable alternative.'
+            },
+            community: {
+                name: 'Community Center',
+                desc: 'Community benefit',
+                highlight: 'Subsidy £32k/yr',
+                metric1: -320, metric1name: 'Net Benefit', metric2: 'Uncertain', satisfaction: 0, benefit: -320,
+                pros: ['Community value (200+ residents)', 'Grant funding (60%)', 'Reputation benefit', 'Social impact'],
+                cons: ['Grants uncertain (3-yr cycles)', 'Council subsidy 40%', 'Governance burden (50+ hrs/yr)', 'Total cost £320k/10yr'],
+                analysis: 'Community center is social value initiative, not financial alternative. Annual cost £32k. Total 10-year cost £320k. Not a competing option for co-working revenue project.'
+            },
+            storage: {
+                name: 'Keep as Storage',
+                desc: 'Status quo',
+                highlight: 'No revenue',
+                metric1: -300, metric1name: 'Net Benefit', metric2: 'Current', satisfaction: 0, benefit: -300,
+                pros: ['No upfront cost', 'Familiar model', 'No operational change'],
+                cons: ['No revenue generation', '£20k/year maintenance', 'Sunk cost', 'Space severely underutilized'],
+                analysis: 'Status quo: No revenue, £20k/year maintenance. Lose £300k in opportunity over 10 years. This is the true baseline. Co-working generates £444k additional value vs. keeping as storage.'
+            }
+        };
+
+        let selectedStaffing = 'hiring';
+        let selectedRemodelling = 'minimal';
+        let selectedTenant = 'budget';
+        let selectedOpportunity = 'coworking';
+
+        function showTab(tabName) {
+            document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+            renderContent(tabName);
+        }
+
+        function renderContent(section) {
+            if (section === 'staffing') renderSection('staffing', staffingData, selectedStaffing);
+            else if (section === 'remodelling') renderSection('remodelling', remodellingData, selectedRemodelling);
+            else if (section === 'tenant') renderSection('tenant', tenantData, selectedTenant);
+            else if (section === 'opportunity') renderSection('opportunity', opportunityData, selectedOpportunity);
+        }
+
+        function renderSection(sectionId, data, selected) {
+            // Options
+            let optionsHtml = '';
+            for (let key in data) {
+                let val = data[key];
+                let isActive = key === selected ? 'active' : '';
+                optionsHtml += `
+                    <div class="option ${isActive}" onclick="selectOption('${sectionId}', '${key}')">
+                        <div class="option-title">${val.name}</div>
+                        <div class="option-desc">${val.desc}</div>
+                        <div class="option-highlight">${val.highlight}</div>
+                    </div>
+                `;
+            }
+            document.getElementById(sectionId + '-options').innerHTML = optionsHtml;
+
+            let sel = data[selected];
+
+            // Metrics - adaptive based on section
+            let metricsHtml = '';
+            if (sectionId === 'staffing' || sectionId === 'remodelling') {
+                metricsHtml = `
+                    <div class="metric-card">
+                        <h4>Annual Cost</h4>
+                        <div class="value">£${sel.cost.toFixed(2)}k</div>
+                    </div>
+                    <div class="metric-card">
+                        <h4>Satisfaction</h4>
+                        <div class="value ${sel.satisfaction >= 80 ? 'positive' : 'negative'}">${sel.satisfaction}%</div>
+                    </div>
+                    <div class="metric-card">
+                        <h4>10-Year Benefit</h4>
+                        <div class="value ${sel.benefit >= 144 ? 'positive' : 'negative'}">£${sel.benefit}k</div>
+                    </div>
+                `;
+            } else if (sectionId === 'tenant') {
+                metricsHtml = `
+                    <div class="metric-card">
+                        <h4>Annual Revenue</h4>
+                        <div class="value positive">£${sel.metric1.toFixed(1)}k</div>
+                    </div>
+                    <div class="metric-card">
+                        <h4>Satisfaction</h4>
+                        <div class="value ${sel.satisfaction >= 80 ? 'positive' : 'negative'}">${sel.satisfaction}%</div>
+                    </div>
+                    <div class="metric-card">
+                        <h4>10-Year Benefit</h4>
+                        <div class="value ${sel.benefit >= 144 ? 'positive' : 'negative'}">£${sel.benefit}k</div>
+                    </div>
+                `;
+            } else if (sectionId === 'opportunity') {
+                metricsHtml = `
+                    <div class="metric-card">
+                        <h4>Net Benefit</h4>
+                        <div class="value ${sel.benefit >= 0 ? 'positive' : 'negative'}">£${sel.benefit}k</div>
+                    </div>
+                    <div class="metric-card">
+                        <h4>Feasibility</h4>
+                        <div class="value ${sel.benefit >= 0 ? 'positive' : 'negative'}">${sel.metric2}</div>
+                    </div>
+                    <div class="metric-card">
+                        <h4>Status</h4>
+                        <div class="value">${sel.satisfaction > 0 ? 'Recommended' : 'Alternative'}</div>
+                    </div>
+                `;
+            }
+            document.getElementById(sectionId + '-metrics').innerHTML = metricsHtml;
+
+            // Comparison
+            let compHtml = `
+                <h3>Summary</h3>
+                <div class="row">
+                    <span class="row-label">Option</span>
+                    <span class="row-value">${sel.name}</span>
+                </div>
+                <div class="row">
+                    <span class="row-label">Financial Impact</span>
+                    <span class="row-value ${sel.benefit >= 144 ? 'positive' : 'negative'}">£${sel.benefit}k 10-year</span>
+                </div>
+                <div class="row">
+                    <span class="row-label">Key Metric</span>
+                    <span class="row-value">${sel.satisfaction >= 80 ? '✓ ' : ''}${sectionId === 'tenant' ? 'Revenue £' + sel.metric1.toFixed(1) + 'k' : sectionId === 'opportunity' ? sel.metric2 : sel.satisfaction + '% satisfaction'}</span>
+                </div>
+            `;
+            document.getElementById(sectionId + '-comparison').innerHTML = compHtml;
+
+            // Chart
+            renderChart(sectionId, data);
+
+            // Analysis
+            let prosHtml = sel.pros.map(p => `<li>${p}</li>`).join('');
+            let consHtml = sel.cons.map(c => `<li>${c}</li>`).join('');
+            let analysisHtml = `
+                <div class="info-box">
+                    <h4>Analysis</h4>
+                    <p>${sel.analysis}</p>
+                </div>
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>✓ Pros</h4>
+                        <ul>${prosHtml}</ul>
+                    </div>
+                    <div class="cons">
+                        <h4>✗ Cons</h4>
+                        <ul>${consHtml}</ul>
+                    </div>
+                </div>
+            `;
+            document.getElementById(sectionId + '-analysis').innerHTML = analysisHtml;
+        }
+
+        function selectOption(section, option) {
+            if (section === 'staffing') selectedStaffing = option;
+            else if (section === 'remodelling') selectedRemodelling = option;
+            else if (section === 'tenant') selectedTenant = option;
+            else if (section === 'opportunity') selectedOpportunity = option;
+            renderContent(section);
+        }
+
+        function renderChart(sectionId, data) {
+            let entries = [];
+            for (let key in data) {
+                entries.push({ name: data[key].name, benefit: data[key].benefit });
+            }
+
+            let maxBenefit = Math.max(...entries.map(e => e.benefit));
+            let minBenefit = Math.min(...entries.map(e => e.benefit));
+            let range = maxBenefit - minBenefit || 100;
+
+            let chartHtml = `<h4>10-Year Project Benefit Comparison</h4>`;
+            entries.forEach(entry => {
+                let normalized = (entry.benefit - minBenefit) / range * 100;
+                let color = entry.benefit >= 144 ? '#059669' : entry.benefit >= 0 ? '#d97706' : '#dc2626';
+                chartHtml += `
+                    <div class="chart-bar">
+                        <div class="chart-label">${entry.name.split('✅')[0].trim()}</div>
+                        <div class="chart-track">
+                            <div class="chart-fill" style="width: ${Math.max(5, normalized)}%; background-color: ${color};">
+                                ${entry.benefit >= 0 ? '+' : ''}${entry.benefit}k
+                            </div>
+                        </div>
+                        <div class="chart-value">${entry.benefit >= 0 ? '+' : ''}£${entry.benefit}k</div>
+                    </div>
+                `;
+            });
+            document.getElementById(sectionId + '-chart').innerHTML = chartHtml;
+        }
+
+        // Initial render
+        renderContent('staffing');
+    </script>
+</body>
+</html>
